@@ -334,6 +334,35 @@ The general rule: when an agent misbehaves, suspect the tool definitions and sys
   hand-copied duplicate with nothing enforcing that the two stayed in step, so an edit to the version-controlled
   copy changed nothing about what actually ran. The cron job (`f8c760a9a8f4`, `30 10 * * *`) invokes the bare
   filename `mail-watchdog.py` resolved inside `~/.hermes/scripts/`, so the symlink is transparent to it.
+- **Hermes writes long-term memory into the Obsidian vault via `basic-memory`.** `memory.provider: basic-memory` in
+  `~/.hermes/config.yaml`, configured by `~/.hermes/basic-memory.json`, which points the `tars` project at
+  `<vault>/memory/tars`. Notes are plain markdown with `[[wikilinks]]`, so the agent's memory is browsable and
+  editable in Obsidian like any other note. Verified end to end: a fact saved in one `hermes -z` session is recalled
+  in a later one, and the only path that changed in the vault was `memory/tars/`.
+- **A basic-memory project's folder is its blast radius, so never point one at the vault root.** Registering a
+  project runs an indexing pass that rewrites every markdown file it can see — on a copy of the real vault,
+  `bm project add` at the root produced `11 files changed, 60 insertions(+), 8 deletions(-)`, injecting
+  `permalink`/`title`/`type` frontmatter into notes that had none and stripping trailing newlines. Inside
+  `memory/tars` that is exactly the desired behaviour; one directory higher it would have rewritten hand-written
+  notes. Containment itself holds — `../../../..`, `....//....//` and `--directory` escapes are all refused with
+  `OUTSIDE_PROJECT` — but containment is to the *project*, not to any folder you had in mind.
+- **`bm` is installed from git `main`, not from PyPI, and the two halves must match.** The Hermes plugin ships inside
+  the basic-memory repo and tracks `main`; PyPI's newest release (`1.0.0`, 2026-10-29) predates the tool split in
+  PR #2068 (merged 2026-11-06), so a released `bm` exposes `bm_project` where the plugin calls `bm_project_list` and
+  `bm_recent`. Installed with
+  `uv tool install --force git+https://github.com/basicmachines-co/basic-memory`. Both report version `1.0.0`, so the
+  version string cannot be used to tell them apart — check for `bm_project_list` in the installed package instead.
+  Revisit once upstream cuts a release containing the split.
+- **`hermes memory status` reporting `Status: available ✓` does not mean the provider works.** It verifies the plugin
+  imports, not that it initialised. With the version mismatch above, status printed `available ✓` while every write
+  failed with `could not list Basic Memory projects: Unknown tool: 'bm_project_list'. Provider will not initialize.`
+  The only honest check is a round trip: save a fact in one session, recall it in a new one. Same shape as the
+  `continueErrorOutput`-into-nothing trap — a green light that reports the check, not the outcome.
+- **Both basic-memory auto-capture flags are `false` on purpose.** `capture_per_turn` writes a note every turn;
+  `capture_session_end` calls no model at all — it writes a fixed template (turn counts, the first user message cut
+  to 240 characters, the last assistant message cut to 600) tagged
+  `_Auto-summary by basic-memory provider — refine as needed._`. Both fill the graph with transcript spoil that
+  outnumbers and outranks real notes in search. Memory is written when the agent decides a fact is worth keeping.
 
 ## graphify
 
