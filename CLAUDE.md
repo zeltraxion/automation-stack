@@ -321,6 +321,19 @@ The general rule: when an agent misbehaves, suspect the tool definitions and sys
   `{ "blocks": [...] }` — that is the only way to get a colour strip.
 - Slack credential note: The credential is an access token stored in n8n, not in this
   repo.
+- **`auth.adopt_external_logins` is `false` in `~/.hermes/config.yaml`.** Left `true`, Hermes borrows an external
+  OAuth session it finds on the host — including Claude Code's. Those tokens are single-use: whichever process
+  refreshes first invalidates the other's, so the symptom is Claude Code silently logged out with no error tying it
+  back to Hermes. Set before any agent is given a Claude Code shell-out path.
+- **The Hermes fallback provider must name a different model from the primary.** It shipped pointing at
+  `qwen3.5:64k` on the same local Ollama as `model.default` — the same model on the same server, so every failure
+  that took out the primary took out the fallback with it. Now `qwen3:8b`. This is not redundancy against Ollama
+  dying; it is cover for the failure this repo already hit once, where an Ollama upgrade orphaned a single model
+  (`nimble:9b`) while `ollama list` and `/api/tags` both still reported it present.
+- **`~/.hermes/scripts/mail-watchdog.py` is a symlink to `scripts/mail-watchdog.py` in this repo.** It was a
+  hand-copied duplicate with nothing enforcing that the two stayed in step, so an edit to the version-controlled
+  copy changed nothing about what actually ran. The cron job (`f8c760a9a8f4`, `30 10 * * *`) invokes the bare
+  filename `mail-watchdog.py` resolved inside `~/.hermes/scripts/`, so the symlink is transparent to it.
 
 ## graphify
 
