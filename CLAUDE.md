@@ -363,6 +363,37 @@ The general rule: when an agent misbehaves, suspect the tool definitions and sys
   to 240 characters, the last assistant message cut to 600) tagged
   `_Auto-summary by basic-memory provider — refine as needed._`. Both fill the graph with transcript spoil that
   outnumbers and outranks real notes in search. Memory is written when the agent decides a fact is worth keeping.
+- **`hermes profile create --clone` copies two identity files, not one.** It prints "Cloned config, .env, SOUL.md,
+  and skills" plus "Cloned memory provider config (basic-memory) too" — so a cloned profile both writes into the
+  source agent's brain (`basic-memory.json`) and believes it *is* the source agent (`SOUL.md`). Repointing only the
+  first produces an agent with its own private memory that introduces itself under the wrong name. `diff` the two
+  SOUL.md files after any clone.
+- **A review task needs `--workspace dir:<abs repo path>`; the default `scratch` workspace is empty.** A reviewer
+  in `scratch` cannot see the repository it is reviewing claims about, and correctly blocks: *"The referenced
+  sources (docker-compose.yml ports binding, CLAUDE.md Gotchas section) do not exist in the project workspace."*
+  Given the repo, the same 8B-class reviewer verified the claim and cited `docker-compose.yml` line 8 and
+  `CLAUDE.md` lines 141-144 — in **227 s, faster than the blocked run's 576 s**. Workspace is fixed at create time;
+  `hermes kanban edit` cannot change it, so a mis-created task must be recreated. The kinds are `scratch`
+  (ephemeral, default), `worktree`, and `dir:<abs path>`.
+- **Approving a memory promotion does not write the note.** `hermes kanban complete` moves the task to `done` and
+  nothing reaches the brain — the write is a separate, explicit instruction to the owning agent afterwards. Also:
+  `promote` is a *scheduling* verb (`todo`/`blocked` → ready), not an approval verb; approval is `complete` and
+  rejection is `request-changes`.
+- **The gateway caches `SOUL.md` at startup, and a session's own history outranks it either way.** The CLI spawns a
+  fresh process and sees an edit immediately; the desktop app is served by the long-running multiplexed gateway and
+  keeps the old identity until `hermes gateway restart`. Even after the restart, an existing conversation keeps
+  answering as whoever it answered as in its first reply — the model agrees with its own earlier turns. Fixing an
+  identity therefore takes three steps: edit the file, restart the gateway, delete the contaminated sessions.
+- **`hermes profile rename` cannot change a profile's case on macOS.** `rename ultron Ultron` fails with
+  `Error: A profile named 'ultron' already exists` because APFS is case-insensitive. Use the presentation-only
+  display name instead — `display_name:` in `<profile>/profile.yaml`, the same mechanism `rename` uses for
+  `default`. It works for any profile, and leaves the canonical id, the `-p` flag, the alias wrapper and all
+  session routing identities untouched.
+- **Each profile has its own `state.db`, and `hermes sessions list` only reads the current one.** Another profile's
+  sessions need `hermes -p <name> sessions …`. The desktop app's per-bot 1:1 chats are titled `Bot Chat` and their
+  `last_activity_at` is not refreshed on that path, so they sort to the bottom of a recency-ordered list and are
+  easy to miss; query `~/.hermes/state.db` and `~/.hermes/profiles/<name>/state.db` directly when hunting one.
+  `hermes sessions delete` is permanent and needs `-y` plus the **full** session id; `archive` soft-hides instead.
 
 ## graphify
 
