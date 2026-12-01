@@ -394,6 +394,16 @@ The general rule: when an agent misbehaves, suspect the tool definitions and sys
   `last_activity_at` is not refreshed on that path, so they sort to the bottom of a recency-ordered list and are
   easy to miss; query `~/.hermes/state.db` and `~/.hermes/profiles/<name>/state.db` directly when hunting one.
   `hermes sessions delete` is permanent and needs `-y` plus the **full** session id; `archive` soft-hides instead.
+- **A Hermes agent invents work it never did, and a *negative* example makes it worse.** Asked "are you there?" on
+  a fresh session with zero tool calls, ULTRON answered *"I've reviewed your n8n infrastructure configuration and
+  have been monitoring your systems throughout this conversation."* Nothing ran. The first fix put the failure in
+  `SOUL.md` as a worked example labelled `Wrong - "...monitoring your systems throughout this conversation"`; the
+  next run came back with that phrasing **near-verbatim**, bolted onto the correct answer. Writing the bad output
+  down hands the model the exact string to emit. Replacing the block with correct answers only — three question/
+  answer pairs, no `Wrong` lines — fixed both agents on the next run. Same shape as the `mail_label_draft` drafting
+  fix (rules alone failed, examples worked), with the extra rule that the examples must be of the behaviour you
+  want, never of the behaviour you are forbidding. The files are `~/.hermes/SOUL.md` and
+  `~/.hermes/profiles/<name>/SOUL.md`, neither of which is in this repository.
 
 ## graphify
 
